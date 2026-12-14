@@ -209,3 +209,18 @@ ufw status numbered | grep 9817
 Проверяйте задание `tunnel-ssh` в Prometheus Targets: `up=1`; старые задания должны оставаться `up`. При `tunnel_ssh_collector_success{source="<источник>"}=0` проверьте `journalctl -u tunnel-ssh-exporter.service -n 50 --no-pager`. Данные журнала считаются с первого запуска; файл курсора и счётчиков находится в `/var/lib/tunnel-ssh-exporter/journal-state.json`.
 
 Для отката удалите только задание `tunnel-ssh` из активного `/opt/lab-infra/monitoring/prometheus/prometheus.yml`, предварительно сохранив копию файла и проверив новый конфиг через `promtool check config`. Отправьте SIGHUP только контейнеру `lab-prometheus`. Затем выполните `systemctl disable --now tunnel-ssh-exporter.service` и удалите правило UFW с комментарием `tunnel-ssh-metrics` по его номеру из `ufw status numbered`. Не трогайте остальные правила и задания. Точка восстановления первого развёртывания лежит в `/root/tunnel-ssh-exporter-backup-20261019T121045Z`.
+
+
+## Ticket: резервирование и проверка восстановления
+
+Сверка Git/runtime от 14 декабря 2026 года: проверенный рабочий backup script имеет SHA-256 `20aca875b31c9c61a002fa29e67e1ce1d7b56669b5cf08517715a419adf0d346`. Этот коммит добавляет только `ticket` к каноническому списку баз; предшествовавшие рабочие изменения резервирования (hardening и `job_machine`) принадлежат другим работам и остаются вне этого коммита. Полный Git-файл скрипта не совпадает с рабочим файлом: перед применением на сервере требуется сверка, заменять runtime полным Git-файлом нельзя.
+
+`ticket` включён в `scripts/backup-postgres.sh` вместе с прежними базами. Root cron запускает скрипт ежедневно в 03:00 UTC; umask 077, общий lock, резерв 4 GiB и атомарная публикация gzip сохранены. Проверка 14 декабря 2026 года включала ручной dump только `ticket`; будущий запуск cron для этой базы тогда ещё не наблюдался.
+
+Приложение принадлежит отдельному [репозиторию Ticket](https://github.com/AndreySamojlov/ticket), Compose расположен в `/opt/ticket`; общий стек lab-infra для его запуска не пересоздаётся. Процедура и границы проверки принадлежат [эксплуатации Ticket](https://github.com/AndreySamojlov/ticket/blob/main/deploy/README.md), точные hashes и контрольные значения — Task Result Backup and Recovery того репозитория.
+
+Восстановление разрешается отдельно и выполняется в новом временном PostgreSQL точного digest, с `--network none`, без host ports/рабочих томов и с собственным tmpfs. Сравниваются схема, владельцы и полная история миграций; CLI точного образа подключается только к namespace временного кластера. Проверка Foundation 14 декабря 2026 года прошла, собственный restore-контейнер удалён, список Docker volumes не изменился. Она подтверждает восстановление инфраструктурной схемы; предметных данных в этой поставке нет.
+
+Откат backup возвращает только строку массива баз из приватной recovery copy после проверки hash, затем `bash -n` и сравнения cron. Рабочие БД, роли и существующие dumps сохраняются; restore поверх рабочей БД не входит в эту процедуру. Recovery point этой поставки: `/root/ticket-foundation-recovery-20261214T1400Z`, root-only.
+
+Уточнение 14 декабря 2026 года, 14:17 UTC: Ticket обновлён отдельным разрешённым исправлением до image `sha256:6c51c256d0ad6aaddcc267060bef380902c03bc5f07553a0f7fe318e6053ea06`. Технический `GET /health` возвращает JSON `{"status":"ok"}` после startup schema check и используется для liveness Docker/туннеля; постоянную доступность БД он не проверяет. SQL не менялся, повторная миграция не выполнялась; backup script, cron и существующий dump сохранены.
