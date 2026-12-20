@@ -7,7 +7,7 @@ BACKUP_DIR="/opt/backups/postgres"
 CONTAINER="lab-postgres"
 USER="admin"
 
-DBS=("career_upgrade_lab" "n8n" "ticket")
+DBS=("career_upgrade_lab" "n8n" "ticket" "jp")
 
 mkdir -p "$BACKUP_DIR"
 

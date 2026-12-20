@@ -224,3 +224,14 @@ ufw status numbered | grep 9817
 Откат backup возвращает только строку массива баз из приватной recovery copy после проверки hash, затем `bash -n` и сравнения cron. Рабочие БД, роли и существующие dumps сохраняются; restore поверх рабочей БД не входит в эту процедуру. Recovery point этой поставки: `/root/ticket-foundation-recovery-20261214T1400Z`, root-only.
 
 Уточнение 14 декабря 2026 года, 14:17 UTC: Ticket обновлён отдельным разрешённым исправлением до image `sha256:6c51c256d0ad6aaddcc267060bef380902c03bc5f07553a0f7fe318e6053ea06`. Технический `GET /health` возвращает JSON `{"status":"ok"}` после startup schema check и используется для liveness Docker/туннеля; постоянную доступность БД он не проверяет. SQL не менялся, повторная миграция не выполнялась; backup script, cron и существующий dump сохранены.
+
+
+## Job Platform isolated runtime
+
+JP is deployed independently under `/opt/job-platform`, Compose project `job-platform`. Operational commands and reviewed installer: `AndreySamojlov/job-platform`, `deploy/README.md`. The first reviewed release is `7fb99dad4d7cc22529911873c8fc5404197fdc2d`.
+
+PostgreSQL: own database `jp`, NOLOGIN owner `jp_owner`, restricted login `jp_app`. HBA prefix: `local jp jp_app scram-sha-256`; `local all jp_app reject`; `host jp jp_app all scram-sha-256`; `host all jp_app all reject`. No other role or database ACL is changed. HBA is reloaded without a PostgreSQL restart.
+
+The existing daily PostgreSQL backup includes `jp`; its lock, reserve and schedule remain. JP health/readiness: `http://127.0.0.1:18187/health` and `/ready`. Secrets and recovery points are root-only under `/opt/job-platform/private/`. Rollback stops only the JP service and preserves DB, isolation and backups. Restore verification must use an isolated network-none PostgreSQL, never a working database.
+
+The shared repository already had uncommitted deployment drift before JP. This commit records only JP registration and this section; those earlier edits are retained.
