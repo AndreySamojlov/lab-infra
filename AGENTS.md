@@ -12,7 +12,7 @@ This repository manages the shared infrastructure for the DigitalOcean lab. Use 
 ## Work boundaries
 
 - Keep components independently implementable and testable through explicit public contracts. Do not add formal layers or abstractions solely for modularity.
-- Use one agent per ticket with a bounded, preferably clean context. The parent supplies sufficient intent, acceptance criteria, responsibility boundaries, target files, dependency contracts, and directly applicable constraints.
+- Follow the [central methodology, §§2.3 and 4.3](https://github.com/AndreySamojlov/codex-project-methodology/blob/main/development-methodology.md): one Story executor, inline Tasks, no subagents from Story executors, and independent review at Story level. Preserve existing executors at the next safe transition.
 - Read and change only the current ticket's owners and necessary contracts. Ask the parent for specific missing knowledge; the parent revises the scope or decomposition when it is insufficient. Apply the same boundary to review.
 - Own the simplicity and quality of the change. Do not add unrelated fixes, refactoring, or a mandatory `project-health` pass. The parent scopes technical debt and systemic diagnosis separately.
 
@@ -47,5 +47,5 @@ Make infrastructure or repository changes only after the user explicitly approve
 - Epic completion owns product integration and system checks, E2E regression, acceptance, and release. Preserve recovery checks, protected-operation approvals, and mandatory release gates; do not release unverified changes to production. A conflicting broad gate goes to the parent for a delivery-route decision, without running prohibited regression or bypassing the gate.
 - Strengthen checks of changed behavior when degradation appears. Ask the parent to scope systemic diagnosis separately; degradation does not expand the current ticket.
 - Report exactly what was checked and what remains unknown.
-- Keep durable operational facts in the document that owns them. Extend the existing runbook instead of duplicating its procedures. Task records material local results; Story updates directly affected FACT owners; Epic checks systemic documentation consistency. A full documentation audit is not a Task or Story closure requirement. Record temporary incidents separately from stable project guidance.
+- Keep durable operational facts in the document that owns them. Extend the existing runbook instead of duplicating its procedures. Task records material local results; Story records material changes for the Epic; Epic updates affected FACT owners once before completion. A full documentation audit is not a Task or Story closure requirement. Record temporary incidents separately from stable project guidance.
 - Do not claim that an assessment, backup, rollback, or recovery test succeeded unless its result was observed.
